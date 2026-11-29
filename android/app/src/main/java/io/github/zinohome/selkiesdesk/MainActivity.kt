@@ -208,11 +208,12 @@ private fun Desk(
     val immersive = fullscreen && displayed != null
     val modal = editing != null || deleting != null || configOpen || switcherOpen
     val systemSession = active ?: connections.find { it.id == openTabs.lastOrNull() }
-    val savedTabs = rememberedTabs.filter { id -> connections.any { it.id == id && it.kind == ConnectionKind.MAGPIE } }
+    val savedTabs = rememberedTabs.filter { id -> connections.any { it.id == id && it.kind.opensInTab } }
     val restorable = savedTabs.filterNot(openTabs::contains)
+    val tabLimitMessage = deskString("最多打开 %d 个网页标签").format(WEB_TAB_LIMIT)
 
     fun saveTabs(tabs: List<String>) {
-        rememberedTabs = normalizeMagpieTabs(tabs)
+        rememberedTabs = normalizeWebTabs(tabs)
         store.saveTabs(rememberedTabs)
     }
 
@@ -228,7 +229,7 @@ private fun Desk(
     }
 
     fun close(id: String) {
-        val next = nextMagpieTab(openTabs, id)
+        val next = nextWebTab(openTabs, id)
         openTabs = ArrayList(openTabs.filterNot { it == id })
         saveTabs(savedTabs.filterNot { it == id })
         if (id == selected) select(next)
@@ -237,9 +238,9 @@ private fun Desk(
 
     fun open(connection: Connection) {
         focus.clearFocus()
-        if (connection.kind == ConnectionKind.MAGPIE && connection.id !in openTabs) {
-            if (openTabs.size >= MAGPIE_TAB_LIMIT) {
-                Toast.makeText(context, "最多打开 $MAGPIE_TAB_LIMIT 个 Magpie 标签", Toast.LENGTH_SHORT).show()
+        if (connection.kind.opensInTab && connection.id !in openTabs) {
+            if (openTabs.size >= WEB_TAB_LIMIT) {
+                Toast.makeText(context, tabLimitMessage, Toast.LENGTH_SHORT).show()
                 return
             }
             openTabs = ArrayList(openTabs + connection.id)
@@ -388,10 +389,10 @@ private fun Desk(
                 edit = { editing = it.id },
                 resumeSession = if (browsingConnections && active != null) {{ open(active) }} else null,
                 restoreTabs = if (restorable.isEmpty()) null else {{
-                    openTabs = ArrayList(normalizeMagpieTabs(openTabs + restorable))
+                    openTabs = ArrayList(normalizeWebTabs(openTabs + restorable))
                     select(openTabs.lastOrNull())
                 }},
-                openTabs = if (active?.kind == ConnectionKind.MAGPIE) 0 else openTabs.size,
+                openTabs = if (active?.kind?.opensInTab == true) 0 else openTabs.size,
                 showTabs = { select(openTabs.lastOrNull()) },
                 modifier = sidebarModifier
             )
@@ -406,12 +407,12 @@ private fun Desk(
             Column(
                 Modifier.weight(1f).fillMaxSize()
             ) {
-                if (displayed?.kind == ConnectionKind.MAGPIE && !immersive && !focused && showToolbar) {
-                    MagpieTabStrip(tabs, displayed.id, statuses, ::open, ::close) { select(null) }
+                if (displayed != null && displayed.kind.opensInTab && !immersive && !focused && showToolbar) {
+                    WebTabStrip(tabs, displayed.id, statuses, ::open, ::close) { select(null) }
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (displayed == null && wide) {
-                        val hint = if (connections.isEmpty()) "添加 Selkies 或 Magpie 连接后即可打开桌面。" else "从连接列表选择要打开的桌面。"
+                        val hint = if (connections.isEmpty()) "添加 Selkies、Magpie 或 Multica 连接。" else "从列表选择要打开的连接。"
                         EmptyPane("远程桌面", hint)
                     }
                     for (session in sessions) {
@@ -599,7 +600,7 @@ private fun QuickSwitchDialog(connections: List<Connection>, dismiss: () -> Unit
 }
 
 @Composable
-private fun MagpieTabStrip(
+private fun WebTabStrip(
     tabs: List<Connection>,
     activeId: String,
     statuses: Map<String, SessionStatus>,
@@ -615,7 +616,7 @@ private fun MagpieTabStrip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = openConnections) {
-            Icon(painterResource(R.drawable.ic_add), "从连接列表打开 Magpie 标签")
+            Icon(painterResource(R.drawable.ic_add), deskString("从连接列表打开网页标签"))
         }
         Row(
             Modifier.weight(1f).horizontalScroll(scroll).padding(vertical = 4.dp),
@@ -741,7 +742,7 @@ private fun ConnectionList(
                     }
                     if (restoreTabs != null || openTabs > 0) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (restoreTabs != null) TextButton(onClick = restoreTabs) { Text("恢复 Magpie 标签") }
+                            if (restoreTabs != null) TextButton(onClick = restoreTabs) { Text("恢复网页标签") }
                             if (openTabs > 0) TextButton(onClick = showTabs) {
                                 Text(if (LocalEnglish.current) "Open tabs ($openTabs)" else "打开的标签 ($openTabs)")
                             }
@@ -767,7 +768,7 @@ private fun ConnectionList(
                             contentAlignment = Alignment.Center
                         ) {
                             if (connections.isEmpty()) {
-                                EmptyPane("还没有连接", "添加 Selkies 或 Magpie 服务。")
+                                EmptyPane("还没有连接", "添加 Selkies、Magpie 或 Multica 连接。")
                             } else {
                                 EmptyPane("没有匹配的连接", "试试连接名称、地址或类型。")
                             }
@@ -931,7 +932,7 @@ private fun EditConnection(
     var invalid by rememberSaveable { mutableStateOf(false) }
     var storageError by rememberSaveable { mutableStateOf(false) }
     val isMagpie = kind == ConnectionKind.MAGPIE
-    val addressLabel = if (isMagpie) "Magpie 地址" else "Selkies 地址"
+    val addressLabel = "${kind.label} 地址"
     val preservesStoredKey = isMagpie && existing?.encryptedQuery != null &&
         normalizeAddress(address, allowKey = true) == existing.address
     AlertDialog(

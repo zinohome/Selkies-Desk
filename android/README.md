@@ -1,14 +1,15 @@
 # Selkies Desk for Android
 
-Selkies Desk 在 Android 上用 Jetpack Compose 管理连接，通过系统 WebView 打开 Selkies 和 Magpie 服务提供的页面。支持 Android 8.0（API 26）及以上。
+Selkies Desk 在 Android 上用 Jetpack Compose 管理连接，通过系统 WebView 打开 Selkies、Magpie 和 Multica 的页面。支持 Android 8.0（API 26）及以上。
 
 - 手机窄屏在连接列表和远程桌面之间切换。平板宽屏可以同时管理连接和操作桌面。
 - Selkies 会话中返回连接列表会保留当前远程页面。可点「返回当前会话」继续操作，或在会话中点「断开」结束连接。
 - 按名称、地址、类型或分组搜索连接。分组可折叠，折叠偏好会保存。连接还可保存备注和默认用户名。每个连接可选择加载后进入全屏，全局最多一个连接可设为启动时自动连接。
 - 平板可单独收起连接列表。会话工具栏可进入专注模式或全屏。顶部工具栏隐藏时，圆形辅助球可展开恢复工具栏、退出全屏、重连或断开等操作。拖动后吸附到最近的边，位置会保存。
 - 默认在页面加载发生网络错误时最多重试六次。可在「设置 → 会话」调整重连上限、连接超时、加载后进入专注模式和缩略图。会话工具栏显示页面状态和本次连接时长，收起后提供紧凑标题条。
-- Magpie 可同时打开最多 12 个标签。切换标签保留已打开的页面，重启后可用「恢复 Magpie 标签」重新打开上次的标签。登录 Cookie 和网站存储按连接隔离，同一地址的不同账号需分别创建连接。删除连接会移除对应的 WebView 资料。
-- Magpie 支持普通 HTTP(S) 地址和带单一 `k` 参数的链接。访问密钥使用 Android Keystore 加密保存。编辑同一地址时可以保留或移除密钥。Magpie 需要支持多资料的 Android System WebView，旧版 WebView 会提示更新。
+- 在「新建连接」选择 Multica，填写连接名称和你使用的 Multica 网页地址。保存后从连接列表打开，在应用内的网页标签中使用。
+- Magpie 和 Multica 共用最多 12 个网页标签。切换标签保留已打开的页面，重启后可用「恢复网页标签」重新打开上次的标签。登录 Cookie 和网站存储按连接隔离。删除连接会移除对应的 WebView 资料。两种连接都需要支持多资料的 Android System WebView。
+- Magpie 支持普通 HTTP(S) 地址和带单一 `k` 参数的链接。访问密钥使用 Android Keystore 加密保存。编辑同一地址时可以保留或移除密钥。
 - 「设置 → 连接」支持版本 1 的 JSON 导入导出。导入总数最多 200 条，导入项新建并关闭启动时自动连接。导出只包含连接配置。
 - HTTP Basic 密码可以在成功登录后用 Android Keystore 加密记住。遇到未受系统信任的 HTTPS 证书时，支持独立配置的 WebView 提供按连接保存的 SHA-256 指纹确认。可在编辑连接时清除密码或撤销证书信任。
 - 会话菜单提供双向文本剪贴板操作。网页触发同源文件下载时会打开系统保存对话框。摄像头和麦克风按站点及当前会话授权，鼠标锁定由支持该能力的 WebView 提供。外部链接经确认后可交给系统浏览器。
@@ -49,6 +50,7 @@ Selkies Desk 在 Android 上用 Jetpack Compose 管理连接，通过系统 WebV
 python3 tests/smoke.py --serial emulator-5554
 python3 tests/smoke.py --serial emulator-5554 --magpie
 python3 tests/smoke.py --serial emulator-5554 --magpie-profiles
+python3 tests/smoke.py --serial emulator-5554 --multica
 python3 tests/smoke.py --serial emulator-5554 --management
 python3 tests/smoke.py --serial emulator-5554 --parity
 python3 tests/smoke.py --serial emulator-5554 --certificate

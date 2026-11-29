@@ -12,9 +12,10 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-enum class ConnectionKind(val id: String, val label: String) {
-    SELKIES("selkies", "Selkies"),
-    MAGPIE("magpie", "Magpie")
+enum class ConnectionKind(val id: String, val label: String, val opensInTab: Boolean) {
+    SELKIES("selkies", "Selkies", opensInTab = false),
+    MAGPIE("magpie", "Magpie", opensInTab = true),
+    MULTICA("multica", "Multica", opensInTab = true)
 }
 
 data class ConnectionDetails(
@@ -91,11 +92,11 @@ class ConnectionStore(context: Context) {
         } catch (_: JSONException) {
             return emptyList()
         }
-        return normalizeMagpieTabs((0 until tabs.length()).map { tabs.optString(it) })
+        return normalizeWebTabs((0 until tabs.length()).map { tabs.optString(it) })
     }
 
     fun saveTabs(tabs: List<String>) {
-        preferences.edit { putString("magpieTabs", JSONArray(normalizeMagpieTabs(tabs)).toString()) }
+        preferences.edit { putString("magpieTabs", JSONArray(normalizeWebTabs(tabs)).toString()) }
     }
 
     fun loadBall(): Pair<Float, Float> =

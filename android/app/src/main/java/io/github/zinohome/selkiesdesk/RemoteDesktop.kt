@@ -149,7 +149,8 @@ fun RemoteDesktop(
 ) {
     val supportsProfiles = remember { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
     val isMagpie = connection.kind == ConnectionKind.MAGPIE
-    val isolatedAddress = address.takeIf { supportsProfiles || !isMagpie }
+    val isSelkies = connection.kind == ConnectionKind.SELKIES
+    val isolatedAddress = address.takeIf { supportsProfiles || !connection.kind.opensInTab }
     var browser by remember { mutableStateOf<WebView?>(null) }
     var browserAvailable by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(isolatedAddress != null) }
@@ -167,7 +168,8 @@ fun RemoteDesktop(
     val clipboardManager = remember { context.getSystemService(ClipboardManager::class.java) }
     var failure by remember {
         mutableStateOf(when {
-            isMagpie && !supportsProfiles -> SessionFailure("当前系统 WebView 不支持独立登录。请更新 Android System WebView 后重新打开应用。")
+            connection.kind.opensInTab && !supportsProfiles ->
+                SessionFailure("当前系统 WebView 不支持独立登录。请更新 Android System WebView 后重新打开应用。")
             address == null -> SessionFailure("无法读取访问密钥。请编辑连接并重新保存 Magpie 地址。")
             else -> null
         })
@@ -278,7 +280,7 @@ fun RemoteDesktop(
     var videoScript by remember { mutableStateOf<androidx.webkit.ScriptHandler?>(null) }
 
     fun configureVideoSettings(view: WebView) {
-        if (!supportsDocumentScripts || isMagpie) return
+        if (!supportsDocumentScripts || !isSelkies) return
         videoScript?.remove()
         videoScript = null
         val values = videoStorage("selkies", settingsNow.video)
@@ -454,7 +456,7 @@ fun RemoteDesktop(
     }
     LaunchedEffect(status) { statusChanged(status) }
     LaunchedEffect(browser, interactive, status) {
-        if (!isMagpie && interactive && status == SessionStatus.LOADED) {
+        if (isSelkies && interactive && status == SessionStatus.LOADED) {
             browser?.requestFocus()
         }
     }
@@ -547,7 +549,7 @@ fun RemoteDesktop(
                         this.settings.allowContentAccess = false
                         this.settings.mediaPlaybackRequiresUserGesture = false
                         this.settings.setSupportMultipleWindows(true)
-                        if (!isMagpie) {
+                        if (isSelkies) {
                             isFocusableInTouchMode = true
                             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                                 WebViewCompat.addDocumentStartJavaScript(
@@ -1151,7 +1153,7 @@ private fun LoginDialog(
     var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = cancel,
-        title = { Text(if (kind == ConnectionKind.MAGPIE) "登录 Magpie" else "登录远程桌面") },
+        title = { Text(if (kind.opensInTab) "登录 ${kind.label}" else "登录远程桌面") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

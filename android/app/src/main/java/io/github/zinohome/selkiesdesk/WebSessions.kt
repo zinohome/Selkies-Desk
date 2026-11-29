@@ -2,13 +2,13 @@ package io.github.zinohome.selkiesdesk
 
 import java.security.MessageDigest
 
-const val MAGPIE_TAB_LIMIT = 12
+const val WEB_TAB_LIMIT = 12
 internal const val FLOATING_BALL_SIZE = 56
 
-fun normalizeMagpieTabs(ids: List<String>): List<String> =
-    ids.filter(String::isNotBlank).distinct().take(MAGPIE_TAB_LIMIT)
+fun normalizeWebTabs(ids: List<String>): List<String> =
+    ids.filter(String::isNotBlank).distinct().take(WEB_TAB_LIMIT)
 
-fun nextMagpieTab(tabs: List<String>, closing: String): String? {
+fun nextWebTab(tabs: List<String>, closing: String): String? {
     val index = tabs.indexOf(closing)
     if (index < 0) return null
     return tabs.getOrNull(index + 1) ?: tabs.getOrNull(index - 1)

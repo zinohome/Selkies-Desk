@@ -391,21 +391,21 @@ def magpie_smoke(emulator, port, inspect_debug_storage):
         emulator.run("reverse", "--remove", f"tcp:{port}")
 
 
-def magpie_profiles(emulator, port, screenshot):
+def web_profiles(emulator, port, screenshot, first_kind="Magpie"):
     emulator.run("reverse", f"tcp:{port}", f"tcp:{port}")
     alpha, bravo = f"Alpha{port}", f"Bravo{port}"
-    accounts = ((alpha, "alpha"), (bravo, "bravo"))
+    accounts = ((alpha, "alpha", first_kind), (bravo, "bravo", "Magpie"))
     try:
         emulator.shell("am", "force-stop", APP_ID)
         emulator.launch()
-        for name, _ in accounts:
+        for name, _, kind in accounts:
             emulator.tap("新建连接")
-            emulator.tap("Magpie")
+            emulator.tap(kind)
             emulator.type("连接名称", name)
-            emulator.type("Magpie 地址", f"http://127.0.0.1:{port}/magpie/account")
+            emulator.type(f"{kind} 地址", f"http://127.0.0.1:{port}/magpie/account")
             emulator.shell("input", "keyevent", "4")
             emulator.tap("保存连接")
-        for name, account in accounts:
+        for name, account, _ in accounts:
             emulator.search(name)
             emulator.open_connection(name)
             emulator.find("Magpie signed out")
@@ -414,7 +414,7 @@ def magpie_profiles(emulator, port, screenshot):
             emulator.find(f"Storage: {account}")
             if account == "alpha":
                 emulator.tap("Start draft")
-                emulator.tap("从连接列表打开 Magpie 标签")
+                emulator.tap("从连接列表打开网页标签")
                 emulator.tap("清除")
 
         emulator.tap(f"切换到 {alpha}，页面已加载")
@@ -436,7 +436,7 @@ def magpie_profiles(emulator, port, screenshot):
                                check=True, timeout=30)
         emulator.shell("am", "force-stop", APP_ID)
         emulator.launch()
-        emulator.tap("恢复 Magpie 标签")
+        emulator.tap("恢复网页标签")
         emulator.find("Cookie: bravo")
         emulator.find("Storage: bravo")
         emulator.tap(f"切换到 {alpha}，页面已加载")
@@ -446,7 +446,7 @@ def magpie_profiles(emulator, port, screenshot):
         emulator.find("Cookie: bravo")
         emulator.tap(f"关闭标签 {bravo}")
         emulator.find("搜索连接")
-        print("PASS: same-origin accounts isolate cookies and localStorage, tab switching preserves live DOM, restart restores both profiles")
+        print(f"PASS: {first_kind} and Magpie keep separate cookies and localStorage, preserve live tabs, and restore after restart")
     finally:
         emulator.run("reverse", "--remove", f"tcp:{port}")
 
@@ -509,6 +509,7 @@ if __name__ == "__main__":
     parser.add_argument("--serial", required=True)
     parser.add_argument("--magpie", action="store_true")
     parser.add_argument("--magpie-profiles", action="store_true")
+    parser.add_argument("--multica", action="store_true")
     parser.add_argument("--management", action="store_true")
     parser.add_argument("--parity", action="store_true")
     parser.add_argument("--certificate", action="store_true")
@@ -541,8 +542,8 @@ if __name__ == "__main__":
                 parity_smoke(emulator, server.server_port)
             elif args.certificate:
                 certificate_smoke(emulator, server, tls, certificates[1])
-            elif args.magpie_profiles:
-                magpie_profiles(emulator, server.server_port, args.screenshot)
+            elif args.multica or args.magpie_profiles:
+                web_profiles(emulator, server.server_port, args.screenshot, "Multica" if args.multica else "Magpie")
             elif args.magpie:
                 magpie_smoke(emulator, server.server_port, args.inspect_debug_storage)
             else:

@@ -5,11 +5,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class MagpieSessionsTest {
+class WebSessionsTest {
     @Test
-    fun storesAtMostTwelveUniqueMagpieTabsAndKeepsOnlyAValidActiveTab() {
-        val ids = (1..13).map { "magpie-$it" }
-        val tabs = normalizeMagpieTabs(listOf("", ids.first()) + ids)
+    fun storesAtMostTwelveUniqueWebTabs() {
+        val ids = (1..13).map { "web-$it" }
+        val tabs = normalizeWebTabs(listOf("", ids.first()) + ids)
 
         assertEquals(12, tabs.size)
         assertEquals(ids.take(12), tabs)
@@ -18,10 +18,10 @@ class MagpieSessionsTest {
     @Test
     fun closesActiveTabAndSelectsTheNextRemainingTab() {
         val tabs = listOf("one", "two", "three")
-        assertEquals("two", nextMagpieTab(tabs, "one"))
-        assertEquals("three", nextMagpieTab(tabs, "two"))
-        assertEquals("two", nextMagpieTab(tabs, "three"))
-        assertNull(nextMagpieTab(tabs, "missing"))
+        assertEquals("two", nextWebTab(tabs, "one"))
+        assertEquals("three", nextWebTab(tabs, "two"))
+        assertEquals("two", nextWebTab(tabs, "three"))
+        assertNull(nextWebTab(tabs, "missing"))
     }
 
     @Test
@@ -32,6 +32,7 @@ class MagpieSessionsTest {
         assertEquals(profile, webViewProfileName(connection.copy(name = "renamed")))
         assertTrue(profile != webViewProfileName(connection.copy(id = "a-b-")))
         assertTrue(profile != webViewProfileName(connection.copy(kind = ConnectionKind.SELKIES)))
+        assertTrue(profile != webViewProfileName(connection.copy(kind = ConnectionKind.MULTICA)))
         assertTrue(profile.matches(Regex("[A-Za-z0-9._-]+")))
     }
 
