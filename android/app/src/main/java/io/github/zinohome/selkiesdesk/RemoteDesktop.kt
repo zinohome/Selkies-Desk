@@ -453,6 +453,11 @@ fun RemoteDesktop(
         else -> SessionStatus.LOADED
     }
     LaunchedEffect(status) { statusChanged(status) }
+    LaunchedEffect(browser, interactive, status) {
+        if (!isMagpie && interactive && status == SessionStatus.LOADED) {
+            browser?.requestFocus()
+        }
+    }
     LaunchedEffect(status) {
         if (status == SessionStatus.LOADED) {
             since = since ?: SystemClock.elapsedRealtime()
@@ -542,6 +547,14 @@ fun RemoteDesktop(
                         this.settings.allowContentAccess = false
                         this.settings.mediaPlaybackRequiresUserGesture = false
                         this.settings.setSupportMultipleWindows(true)
+                        if (!isMagpie) {
+                            isFocusableInTouchMode = true
+                            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                                WebViewCompat.addDocumentStartJavaScript(
+                                    this, SELKIES_WEBVIEW_SCRIPT, setOf(configuredOrigin)
+                                )
+                            }
+                        }
                         if (supportsDocumentScripts && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                             WebViewCompat.addWebMessageListener(this, "SelkiesDeskClipboard", setOf(configuredOrigin)) { _, message, origin, main, _ ->
                                 if (main && interactiveNow && sameOrigin(origin.toString(), connection.address)) {
@@ -917,6 +930,40 @@ fun RemoteDesktop(
         )
     }
 }
+
+private val SELKIES_WEBVIEW_SCRIPT = """
+    if (window === top) {
+        document.addEventListener('DOMContentLoaded', () => {
+            const style = document.createElement('style');
+            style.textContent = `
+                body:has(#overlayInput) aside.sidebar { bottom: 0; height: auto; }
+                @media (pointer: coarse) {
+                    body:has(#overlayInput) .toggle-handle::after {
+                        content: ''; position: absolute; inset: 0 -29px 0 0;
+                    }
+                }
+            `;
+            document.head.append(style);
+        }, {once: true});
+        document.addEventListener('click', event => {
+            if (!event.isTrusted || !event.target.closest?.('[data-virtual-keyboard-button]')) return;
+            const field = document.getElementById('keyboard-input-assist');
+            if (!(field instanceof HTMLInputElement) || !document.getElementById('overlayInput')) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            field.removeAttribute('virtualkeyboardpolicy');
+            field.removeAttribute('aria-hidden');
+            if (document.activeElement !== field) {
+                field.addEventListener('blur', () => field.setAttribute('aria-hidden', 'true'), {once: true});
+            }
+            field.focus({preventScroll: true});
+        }, true);
+        document.addEventListener('pointerdown', event => {
+            const field = document.activeElement;
+            if (event.target.id === 'overlayInput' && field?.id === 'keyboard-input-assist') field.blur();
+        }, true);
+    }
+""".trimIndent()
 
 private fun validExternalAddress(url: String): Boolean = runCatching {
     val address = URI(url)
